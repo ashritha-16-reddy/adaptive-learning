@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Learning Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .card h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .upload-zone:hover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-zone.dragover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .quiz-container {
+            display: none;
+        }
+
+        .question {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .question h3 {
+            margin-bottom: 15px;
+            color: #4a5568;
+        }
+
+        .options {
+            display: grid;
+            gap: 10px;
+        }
+
+        .option {
+            padding: 10px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .option.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .option.correct {
+            border-color: #48bb78;
+            background: rgba(72, 187, 120, 0.2);
+        }
+
+        .option.incorrect {
+            border-color: #f56565;
+            background: rgba(245, 101, 101, 0.2);
+        }
+
+        .recommendations {
+            display: grid;
+            gap: 15px;
+        }
+
+        .recommendation-item {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .file-list {
+            margin-top: 15px;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 5px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px 20px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .tab.active {
+            background: rgba(255, 255, 255, 0.9);
+            color: #4a5568;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 2rem;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 Adaptive Learning Platform</h1>
+            <p>AI-Driven Personalized Study System with Smart Recommendations</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('upload')">📚 Upload & Process</div>
+            <div class="tab" onclick="switchTab('quiz')">🧠 AI Assessment</div>
+            <div class="tab" onclick="switchTab('recommendations')">💡 Recommendations</div>
+            <div class="tab" onclick="switchTab('analytics')">📊 Analytics</div>
+        </div>
+
+        <div id="upload-tab" class="tab-content active">
+            <div class="dashboard">
+                <div class="card">
+                    <h2>📄 Document Upload & Processing</h2>
+                    <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+                        <div>
+                            <div style="font-size: 3rem; margin-bottom: 10px;">📁</div>
+                            <p>Click to upload or drag & drop your study materials</p>
+                            <p style="font-size: 0.9rem; color: #666; margin-top: 5px;">PDF, DOCX, TXT files supported</p>
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt" style="display: none;">
+                    
+                    <div class="loading" id="processingLoader">
+                        <div class="spinner"></div>
+                        <p>Processing documents with AI...</p>
+                    </div>
+
+                    <div class="file-list" id="fileList"></div>
+                    
+                    <button class="btn" onclick="processDocuments()" id="processBtn" disabled>
+                        🤖 Process with AI
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h2>🎯 Content Analysis</h2>
+                    <div id="contentAnalysis">
+                        <p style="color: #666; text-align: center; padding: 20px;">
+                            Upload documents to see AI-powered content analysis
+                        </p>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="analysisProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-tab" class="tab-content">
+            <div class="card">
+                <h2>🧠 AI-Generated Assessment</h2>
+                <div id="quizContainer">
+                    <p style="color: #666; text-align: center; padding: 40px;">
+                        Process documents first to generate personalized assessments
+                    </p>
+                </div>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="generateQuiz()" id="generateQuizBtn" disabled>
+                        ✨ Generate New Quiz
+                    </button>
+                    <button class="btn" onclick="submitQuiz()" id="submitQuizBtn" style="display: none;">
+                        📝 Submit Answers
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="recommendations-tab" class="tab-content">
+            <div class="card">
+                <h2>💡 Personalized Study Recommendations</h2>
+                <div class="recommendations" id="recommendationsList">
+                    <p style="color: #666; text-align: center; padding: 40px;">
+                        Complete assessments to receive AI-driven study recommendations
+                    </p>
+                </div>
+                <button class="btn" onclick="generateRecommendations()" id="generateRecommendationsBtn" disabled>
+                    🎯 Generate Recommendations
+                </button>
+            </div>
+        </div>
+
+        <div id="analytics-tab" class="tab-content">
+            <div class="card">
+                <h2>📊 Learning Progress Analytics</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="documentsProcessed">0</div>
+                        <div>Documents</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="questionsAnswered">0</div>
+                        <div>Questions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="accuracyRate">0%</div>
+                        <div>Accuracy</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="studyTime">0h</div>
+                        <div>Study Time</div>
+                    </div>
+                </div>
+                <canvas id="progressChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let uploadedFiles = [];
+        let processedContent = [];
+        let currentQuiz = [];
+        let userAnswers = {};
+        let analyticsData = {
+            documentsProcessed: 0,
+            questionsAnswered: 0,
+            correctAnswers: 0,
+            studyTime: 0
+        };
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // File upload handling
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            handleFiles(e.target.files);
+        });
+
+        // Drag and drop
+        const uploadZone = document.querySelector('.upload-zone');
+        
+        uploadZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        function handleFiles(files) {
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+            uploadedFiles = [];
+
+            Array.from(files).forEach((file, index) => {
+                uploadedFiles.push(file);
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span>📄 ${file.name}</span>
+                    <span style="color: #666; font-size: 0.9rem;">${(file.size / 1024).toFixed(1)} KB</span>
+                `;
+                fileList.appendChild(fileItem);
+            });
+
+            document.getElementById('processBtn').disabled = files.length === 0;
+        }
+
+        // Document processing simulation
+        async function processDocuments() {
+            if (uploadedFiles.length === 0) return;
+
+            const loader = document.getElementById('processingLoader');
+            const analysisDiv = document.getElementById('contentAnalysis');
+            const progressBar = document.getElementById('analysisProgress');
+            
+            loader.style.display = 'block';
+            
+            // Simulate processing
+            for (let i = 0; i <= 100; i += 10) {
+                progressBar.style.width = i + '%';
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+
+            // Simulate content analysis results
+            const topics = ['Machine Learning', 'Data Structures', 'Algorithms', 'Database Design', 'Web Development'];
+            const difficulty = ['Beginner', 'Intermediate', 'Advanced'];
+            
+            processedContent = uploadedFiles.map((file, index) => ({
+                filename: file.name,
+                topics: topics.slice(0, Math.floor(Math.random() * 3) + 1),
+                difficulty: difficulty[Math.floor(Math.random() * difficulty.length)],
+                keyPoints: [
+                    'Key concept identification completed',
+                    'Learning objectives extracted',
+                    'Assessment points generated'
+                ]
+            }));
+
+            analyticsData.documentsProcessed = uploadedFiles.length;
+            updateAnalytics();
+
+            loader.style.display = 'none';
+            
+            analysisDiv.innerHTML = `
+                <h3>✅ Analysis Complete</h3>
+                ${processedContent.map(content => `
+                    <div style="margin: 10px 0; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                        <h4>${content.filename}</h4>
+                        <p><strong>Topics:</strong> ${content.topics.join(', ')}</p>
+                        <p><strong>Difficulty:</strong> ${content.difficulty}</p>
+                        <ul>
+                            ${content.keyPoints.map(point => `<li>${point}</li>`).join('')}
+                        </ul>
+                    </div>
+                `).join('')}
+            `;
+
+            document.getElementById('generateQuizBtn').disabled = false;
+            document.getElementById('generateRecommendationsBtn').disabled = false;
+        }
+
+        // Quiz generation
+        function generateQuiz() {
+            if (processedContent.length === 0) return;
+
+            const sampleQuestions = [
+                {
+                    id: 1,
+                    question: "What is the primary advantage of using a hash table for data storage?",
+                    options: [
+                        "Maintains sorted order of elements",
+                        "Provides O(1) average-case lookup time",
+                        "Uses minimal memory space",
+                        "Automatically handles collisions"
+                    ],
+                    correct: 1
+                },
+                {
+                    id: 2,
+                    question: "Which algorithm is most efficient for finding the shortest path in a weighted graph?",
+                    options: [
+                        "Breadth-First Search (BFS)",
+                        "Depth-First Search (DFS)",
+                        "Dijkstra's Algorithm",
+                        "Linear Search"
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 3,
+                    question: "What is the time complexity of the merge sort algorithm?",
+                    options: [
+                        "O(n)",
+                        "O(n log n)",
+                        "O(n²)",
+                        "O(2^n)"
+                    ],
+                    correct: 1
+                }
+            ];
+
+            currentQuiz = sampleQuestions.slice(0, Math.min(3, sampleQuestions.length));
+            userAnswers = {};
+            
+            displayQuiz();
+        }
+
+        function displayQuiz() {
+            const quizContainer = document.getElementById('quizContainer');
+            
+            quizContainer.innerHTML = `
+                <h3>📝 Personalized Assessment (${currentQuiz.length} questions)</h3>
+                ${currentQuiz.map(q => `
+                    <div class="question" id="question-${q.id}">
+                        <h4>Question ${q.id}: ${q.question}</h4>
+                        <div class="options">
+                            ${q.options.map((option, index) => `
+                                <div class="option" onclick="selectAnswer(${q.id}, ${index})" data-question="${q.id}" data-option="${index}">
+                                    ${String.fromCharCode(65 + index)}. ${option}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+
+            document.getElementById('submitQuizBtn').style.display = 'inline-block';
+        }
+
+        function selectAnswer(questionId, optionIndex) {
+            // Clear previous selections for this question
+            document.querySelectorAll(`[data-question="${questionId}"]`).forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            // Mark selected option
+            event.target.classList.add('selected');
+            userAnswers[questionId] = optionIndex;
+        }
+
+        function submitQuiz() {
+            let correctCount = 0;
+            
+            currentQuiz.forEach(q => {
+                const selectedOption = userAnswers[q.id];
+                const options = document.querySelectorAll(`[data-question="${q.id}"]`);
+                
+                options.forEach((option, index) => {
+                    if (index === q.correct) {
+                        option.classList.add('correct');
+                    } else if (index === selectedOption && selectedOption !== q.correct) {
+                        option.classList.add('incorrect');
+                    }
+                });
+                
+                if (selectedOption === q.correct) {
+                    correctCount++;
+                }
+            });
+
+            analyticsData.questionsAnswered += currentQuiz.length;
+            analyticsData.correctAnswers += correctCount;
+            updateAnalytics();
+
+            document.getElementById('submitQuizBtn').style.display = 'none';
+            
+            setTimeout(() => {
+                alert(`Quiz completed! Score: ${correctCount}/${currentQuiz.length} (${Math.round(correctCount/currentQuiz.length*100)}%)`);
+            }, 1000);
+        }
+
+        // Recommendations generation
+        function generateRecommendations() {
+            const recommendations = [
+                {
+                    type: "📚 Study Focus",
+                    content: "Based on your performance, focus more on algorithm complexity analysis. Review Big O notation concepts."
+                },
+                {
+                    type: "⏰ Study Schedule",
+                    content: "Optimal study time: 45-minute focused sessions with 15-minute breaks. Best performance between 2-4 PM."
+                },
+                {
+                    type: "🎯 Next Topics",
+                    content: "Ready for advanced topics: Dynamic Programming, Graph Algorithms, and System Design patterns."
+                },
+                {
+                    type: "💡 Learning Strategy",
+                    content: "Visual learner detected. Use diagrams and flowcharts for better retention. Try mind mapping techniques."
+                },
+                {
+                    type: "🔄 Review Schedule",
+                    content: "Schedule reviews: Tomorrow (1 day), Next week (7 days), Next month (30 days) for optimal retention."
+                }
+            ];
+
+            const recommendationsList = document.getElementById('recommendationsList');
+            recommendationsList.innerHTML = recommendations.map(rec => `
+                <div class="recommendation-item">
+                    <h4>${rec.type}</h4>
+                    <p>${rec.content}</p>
+                </div>
+            `).join('');
+        }
+
+        // Analytics update
+        function updateAnalytics() {
+            document.getElementById('documentsProcessed').textContent = analyticsData.documentsProcessed;
+            document.getElementById('questionsAnswered').textContent = analyticsData.questionsAnswered;
+            
+            const accuracy = analyticsData.questionsAnswered > 0 ? 
+                Math.round((analyticsData.correctAnswers / analyticsData.questionsAnswered) * 100) : 0;
+            document.getElementById('accuracyRate').textContent = accuracy + '%';
+            
+            document.getElementById('studyTime').textContent = Math.floor(analyticsData.studyTime / 60) + 'h';
+            
+            updateChart();
+        }
+
+        // Chart initialization and update
+        function updateChart() {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            
+            // Sample data for demonstration
+            const data = {
+                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                datasets: [{
+                    label: 'Study Progress (%)',
+                    data: [65, 75, 80, 85],
+                    borderColor: 'rgb(102, 126, 234)',
+                    backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                    tension: 0.4
+                }]
+            };
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: data,
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize analytics on page load
+        updateAnalytics();
+        
+        // Simulate study time tracking
+        setInterval(() => {
+            analyticsData.studyTime += 1; // Add 1 minute every second for demo
+            updateAnalytics();
+        }, 1000);
+    </script>
+</body>
+</html>
